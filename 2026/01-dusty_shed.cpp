@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
 		std::cout 
 			<< "id=" 	<< id 	 << " " 
 			<< "count=" << count << " "
-		std::endl;
+		<< std::endl;
 	}
 
 }
