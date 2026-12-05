@@ -1,77 +1,75 @@
 #include <iostream>
 #include <vector>
-#include <format>
 
-int count_squares(const std::vector<std::string>& rows) {
-    int count = 0;
+struct Point {
+    int x, y;
 
-    for(size_t row_idx = 0; row_idx < rows.size(); ++row_idx) {
-        const std::string& row{rows[row_idx]};
-        for (size_t i = 0; i < row.size(); ++i) {
-            if (row[i] != '#') continue;
-            for (size_t j = i + 1; j < row.size(); ++j) {
-                if (row[j] != '#') continue;
-                const size_t diff = j - i;
-                if (row_idx + diff < rows.size() &&
-                    rows[row_idx + diff][i] == '#' && 
-                    rows[row_idx + diff][j] == '#') ++count;
+    bool is_valid(size_t size_x, size_t size_y) const {
+        return x >= 0 && y >= 0 && 
+               x < static_cast<int>(size_x) && 
+               y < static_cast<int>(size_y);
+    }
+
+    bool is_tree(const std::vector<std::string>& grid) const {
+        return grid[x][y] == '#';
+    }
+};
+
+struct Result {
+    int square_count{0};
+    int rhombus_count{0};
+};
+
+
+Result count_rhombuses(const std::vector<std::string>& grid) {
+    int square_count = 0;
+    int rhombus_count = 0;
+
+    std::vector<Point> trees;
+    const size_t size_x = grid.size();
+    const size_t size_y = grid.at(1).size();
+
+    for (size_t i = 0; i < size_x; ++i) {
+        for (size_t j = 0; j < size_y; ++j) {
+            if (grid[i][j] == '#') {
+                trees.emplace_back(i, j);
             }
         }
     }
-    return count;
-}
 
-int count_rhombuses(const std::vector<std::string>& rows) {
-    int count = 0;
-
-    const size_t row_count = rows.size();
-    const size_t col_count = rows.at(1).size();
-
-    for(size_t row_idx = 0; row_idx < row_count; ++row_idx) {
-        for (size_t col_idx = 0; col_idx < col_count; ++col_idx) {
-            if (rows[row_idx][col_idx] != '#') continue;
-
-            for(size_t offset_x = 1; offset_x < col_count; ++offset_x) {
-                for (size_t offset_y = 0; offset_y < row_count; ++offset_y) {
-
-                    const size_t row_1 = row_idx;
-                    const size_t col_1 = col_idx;
-                    const size_t row_2 = row_idx + offset_y;
-                    const size_t col_2 = col_idx + offset_x;
-                    const size_t row_3 = row_idx + offset_x;
-                    const size_t col_3 = col_idx - offset_y;
-                    const size_t row_4 = row_idx + offset_x + offset_y;
-                    const size_t col_4 = (col_idx + offset_x) - offset_y;
-
-                    if (row_2 >= row_count || 
-                        row_3 >= row_count || 
-                        row_4 >= row_count ||
-                        offset_y > col_idx ||
-                        offset_y > col_idx + offset_x ||
-                        col_2 >= col_count ||
-                        col_3 >= col_count ||
-                        col_4 >= col_count
-                    ) continue;
-
-                    if (rows[row_1][col_1] == '#' &&
-                        rows[row_2][col_2] == '#' &&
-                        rows[row_3][col_3] == '#' &&
-                        rows[row_4][col_4] == '#'
-                    ) count++;
+    for(size_t i = 0; i < trees.size(); ++i) {
+        for (size_t j = i + 1; j < trees.size(); ++j) {
+            const Point& tree_1 = trees[i];
+            const Point& tree_2 = trees[j];
+            int dx = tree_2.x - tree_1.x;
+            int dy = tree_2.y - tree_1.y;
+            if (dx < 0 || dy < 1) continue;
+            const Point tree_3{tree_1.x + dy, tree_1.y - dx};
+            const Point tree_4{tree_1.x + dy + dx, tree_1.y + dy - dx};
+            if (tree_3.is_valid(size_x, size_y) && 
+                tree_4.is_valid(size_x, size_y) && 
+                tree_3.is_tree(grid) && 
+                tree_4.is_tree(grid)) {
+                    if (dx == 0) ++square_count;
+                    ++rhombus_count;
                 }
-            }
         }
     }
-    return count;
+
+    return {square_count, rhombus_count};
 }
 
 int main(int argc, char* argv[]) {
 
-    std::vector<std::string> rows;
+    std::vector<std::string> grid;
 
     for(std::string row; std::getline(std::cin, row);) {
-        rows.push_back(row);
+        grid.push_back(row);
     }
 
-    std::cout << "count= " << count_rhombuses(rows) << std::endl;
+    const auto result{count_rhombuses(grid)};
+    
+    std::cout << "square count= " << result.square_count << " " 
+              << "rhombus count=" << result.rhombus_count <<
+    std::endl;
 }
